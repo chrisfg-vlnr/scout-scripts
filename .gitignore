@@ -10,3 +10,6 @@ backups/
 # Node modules
 node_modules/
 .run.lock
+
+# health-check.js alert state (runtime)
+.health-check-state.json

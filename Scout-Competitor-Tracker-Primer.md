@@ -1584,3 +1584,37 @@ and the Oct 19 checklist are in `Batch-Restructure-Runbook.md` (2026-10-13 secti
 capacity-hint section was re-based; workspace AGENTS.md got D's 15-store roster, its 2.5 h
 timeout, and the rule that the hint line is an FYI for Chris, never a channel action. Code
 constants not changed (Chris's call). Report: `~/reports/Scout-BatchD-Rebalance-2026-10-13.md`.
+
+### 2026-12-29 — Batch D timed out three Mondays running; four stores moved out, catch-up run, daily health check added
+
+**Reported by Michaël (Dec 28):** majska.co and voguewelt.co "don't update".
+
+**Cause (measured):** MebleZPasja (18,739 products) and VogueWelt (16,670) were added Dec 7 and
+Majska (12,157) Dec 11, all into Batch D (`defaultBatch: "D"`). D then needed about 183 min
+against its 150 min timeout. It was killed at 05:30 Manila on Dec 14, 21 and 28 before reaching
+VogueWelt and Majska, and a kill loses the whole D Discord report. The job's failure alert reached
+Chris once (Dec 14) and not again. SarandoShop has had no snapshot since Nov 30 (CATALOG
+TRUNCATED, over 25,000 products) and still burns about 37 min of D every week.
+
+**Applied (Chris's go):** four `batch` fields in `config.json`: MebleZPasja, VogueWelt, Majska
+D → A; HausOfModeCo D → C. No code, cron schedule or timeout changed. Rosters now A 3, B 1, C 3,
+D 13. Catch-up: `openclaw cron run 34357ef3-…` (Batch A) Dec 29 14:46 Manila, status ok, 80.0 min
+of its 180 min timeout, all three snapshots saved clean, Discord report sent 16:06.
+
+**New: `health-check.js`** (read-only) on cron `scout-health-check-daily`
+(`e729ea10-2ec3-40d7-9d7a-0d2d932ef649`, 05:45 Manila daily). It messages Chris on Telegram when
+an enabled store has no snapshot since the last Monday, a batch's last run is not ok, a run used
+over 75% of its timeout, or newly added stores would push a batch past 75%. It sends on a new
+problem and every Monday while problems remain. State: `.health-check-state.json` (gitignored).
+`--dry-run` prints without sending.
+
+**Rollback:** tag `pre-batch-rebalance-2026-12-29` (c35676f, pushed);
+`~/scout-archive/config-pre-rebalance-20261229/` holds config.json, AGENTS.md and the cron list
+from before. Set the four `batch` fields back to `"D"`, or disable the health job with
+`openclaw cron edit e729ea10-… --disabled`.
+
+**Not changed:** SarandoShop still enabled (Michaël's/Chris's call). `competitors.js` capacity
+hint still uses stale constants. `--add` still ignores `.run.lock`. The Batch D job's description
+text still says "9 stores". First scheduled run of the new split: Mon 2027-01-04.
+Reports: `~/reports/Scout-BatchD-Timeout-Majska-VogueWelt-2026-12-29.md` (diagnosis),
+`~/reports/Scout-BatchD-Rebalance-Catchup-HealthCheck-2026-12-30.md` (what was applied).
