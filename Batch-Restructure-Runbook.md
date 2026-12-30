@@ -289,3 +289,36 @@ for D. AGENTS.md now tells Scout to relay that line as an FYI for Chris only.
 4. Palantir `competitor-tracker-weekly` (67553e4c…) ran at 06:00 on time.
 5. No failureAlert DM overnight.
 6. If D > 110 min: re-run this projection before anyone adds/swaps a store into D.
+
+## 2026-12-29 — four stores moved out of Batch D (config.json only) + daily health check
+
+**Why:** MebleZPasja and VogueWelt (added Dec 7) and Majska (Dec 11) landed in D. D needed about
+183 min against its 150 min timeout and was killed on Dec 14, 21 and 28. The 2026-10-13 model
+above (15 stores, ~100 min) is history.
+
+**Applied (Chris's go):** `config.json` `batch`: MebleZPasja, VogueWelt, Majska D → A;
+HausOfModeCo D → C. No timeout, schedule or code change.
+
+| Batch | Start (Manila) | Stores | Expected | Timeout | Share |
+|---|---|---|---|---|---|
+| B | 00:05 | 1 | ~2 min (measured Dec 28) | 120 min | 2% |
+| A | 00:30 | 3 | 80 min (measured Dec 29 catch-up) | 180 min | 44% |
+| C | 01:50 | 3 | ~41 min (estimate) | 120 min | ~34% |
+| D | 03:00 | 13 | ~88 min (estimate) | 150 min | ~59% |
+
+A ends about 01:50, when C starts; C's 1800 s lock wait covers a slow A week.
+
+**Watchdog:** `health-check.js`, cron `scout-health-check-daily`
+(`e729ea10-2ec3-40d7-9d7a-0d2d932ef649`, 05:45 Manila daily), Telegram to Chris. Alerts on a
+stale store, a batch not ok, a run over 75% of its timeout, or new adds projected past 75%.
+`node health-check.js --dry-run` prints without sending.
+
+**Rollback:** set the four `batch` fields back to `"D"`, or restore
+`~/scout-archive/config-pre-rebalance-20261229/config.json.before`. Tag
+`pre-batch-rebalance-2026-12-29` (c35676f). Health check off:
+`openclaw cron edit e729ea10-2ec3-40d7-9d7a-0d2d932ef649 --disabled`.
+
+**Check after Mon 2027-01-04:** all four jobs `ok`; C and D durations against the estimates
+above; four Discord reports covering 20 stores (1+3+3+13); no health-check alert other than
+SarandoShop (over 25,000 products, cannot be saved, still enabled).
+Report: `~/reports/Scout-BatchD-Rebalance-Catchup-HealthCheck-2026-12-30.md`.
